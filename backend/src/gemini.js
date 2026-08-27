@@ -26,13 +26,16 @@ export async function callGeminiJSON({ system, user, temperature = 0.6 }) {
     throw new AIError("NO_KEY", "Server is not configured with a GEMINI_API_KEY. Add one to backend/.env.", 500);
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   let res;
   try {
     res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
       body: JSON.stringify({
         system_instruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: user }] }],
@@ -47,10 +50,15 @@ export async function callGeminiJSON({ system, user, temperature = 0.6 }) {
   }
 
   if (!res.ok) {
-    let detail = "";
-    try { detail = (await res.json())?.error?.message || ""; } catch { /* ignore */ }
-    if (res.status === 400 || res.status === 403) {
-      throw new AIError("INVALID_KEY", detail ? `Gemini rejected the request: ${detail}` : "Gemini rejected the configured API key.", 502);
+    let detail = "", googStatus = "";
+    try {
+      const body = await res.json();
+      detail = body?.error?.message || "";
+      googStatus = body?.error?.status || "";
+    } catch { /* ignore */ }
+    if (res.status === 400 || res.status === 401 || res.status === 403) {
+      const label = googStatus ? ` [${googStatus}]` : "";
+      throw new AIError("INVALID_KEY", detail ? `Gemini rejected the request${label}: ${detail}` : "Gemini rejected the configured API key.", 502);
     }
     if (res.status === 429) {
       throw new AIError("RATE_LIMIT", "Gemini's free-tier rate limit was hit. Try again shortly.", 429);

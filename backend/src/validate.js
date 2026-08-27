@@ -23,9 +23,24 @@ export function sanitizePhases(rawPhases) {
       title: String(p.title || "Untitled Phase").trim().slice(0, 200),
       duration: String(p.duration || "").trim().slice(0, 60),
       topics: sanitizeTopics(p.topics),
-      projects: sanitizeProjects(p.projects)
+      projects: sanitizeProjects(p.projects),
+      starterTasks: sanitizeStarterTasks(p.starterTasks)
     }))
     .filter(p => p.title);
+}
+
+function sanitizeStarterTasks(rawTasks) {
+  if (!Array.isArray(rawTasks)) return [];
+  return rawTasks
+    .map(t => {
+      if (!t || typeof t !== "object") return null;
+      const title = String(t.title || "").trim().slice(0, 200);
+      const dayOffsetNum = Number(t.dayOffset);
+      const dayOffset = Number.isFinite(dayOffsetNum) ? Math.max(1, Math.min(60, Math.round(dayOffsetNum))) : 1;
+      return title ? { title, dayOffset } : null;
+    })
+    .filter(Boolean)
+    .slice(0, 4);
 }
 
 function sanitizeTopics(rawTopics) {

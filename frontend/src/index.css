@@ -1,51 +1,17 @@
-/* src/index.css */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+/* src/index.css
+   Entry stylesheet — imported once from main.jsx. Pulls in every partial
+   from src/styles/ in the order the cascade needs: tokens first (every
+   other file depends on these custom properties), responsive last (so its
+   media-query overrides always win at the breakpoint). */
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e9eef5 100%);
-  min-height: 100vh;
-  color: #1e293b;
-}
-
-button {
-  font-family: inherit;
-  cursor: pointer;
-  border: none;
-  outline: none;
-}
-
-/* Animations */
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.slide-in {
-  animation: slideIn 0.3s ease-out;
-}
-
-.fade-in {
-  animation: fadeIn 0.5s ease-out;
-}
+@import './styles/tokens.css';
+@import './styles/layout.css';
+@import './styles/onboarding.css';
+@import './styles/dashboard.css';
+@import './styles/ai-panels.css';
+@import './styles/phases.css';
+@import './styles/items.css';
+@import './styles/history.css';
+@import './styles/modals.css';
+@import './styles/animations.css';
+@import './styles/responsive.css';

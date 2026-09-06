@@ -1,0 +1,63 @@
+/* ==========================================================================
+   Responsive
+   Mobile layout (<=680px): the sidebar collapses from a left column into a
+   horizontal top strip (scrollable goal chips + compact nav icons) so goal
+   switching still works on a phone, and non-essential chrome (progress bar,
+   connection status) is hidden to save space.
+   ========================================================================== */
+
+@media (max-width: 680px) {
+  .app { flex-direction: column; }
+
+  .sidebar {
+    width: 100%;
+    min-height: auto;
+    flex-direction: row;
+    align-items: center;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    padding: 8px 10px;
+    gap: 0;
+  }
+  .sb-brand {
+    padding: 0 10px 0 0;
+    border-bottom: none;
+    border-right: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .sb-brand h1, .sb-brand p { display: none; }
+  .sb-goals-list {
+    padding: 0 10px;
+    border-bottom: none;
+    max-height: none;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .sb-goal-item { margin-bottom: 0; flex-shrink: 0; }
+  .sb-goal-name { max-width: 90px; }
+  .sb-nav {
+    flex-direction: row;
+    padding: 0 0 0 10px;
+    border-left: 1px solid var(--border);
+    flex: none;
+    gap: 2px;
+  }
+  .nav-btn span { display: none; }
+  .sb-prog { display: none; }
+  .backend-status { display: none; }
+
+  .content { padding: 14px; }
+  .topbar { padding: 14px 14px 0; }
+  .topbar-title { font-size: 21px; }
+
+  .stat-line { flex-wrap: wrap; padding: 12px 14px; }
+  .stat-unit { flex: 1 1 40%; border-left: none; padding: 6px 0; }
+
+  .goal-header { padding: 14px 16px; }
+  .ai-panel-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .modal { padding: 20px; width: 94%; }
+}

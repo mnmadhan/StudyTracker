@@ -1,0 +1,65 @@
+/* ==========================================================================
+   Design tokens
+   Fonts, color/spacing variables, and the global reset. Every other
+   stylesheet in this folder consumes these custom properties — change a
+   value here and it cascades everywhere.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  /* brand */
+  --brand: #379E68;
+  --brand2: #FF9F4D;
+
+  /* status */
+  --green: #379E68;
+  --amber: #E8A33D;
+  --red: #E2604F;
+  --sky: #4C9BC9;
+
+  /* surfaces */
+  --bg: #F6F8F1;
+  --surface: #FFFFFF;
+  --surface2: #EFF3E7;
+  --card: #FFFFFF;
+
+  /* borders */
+  --border: #E3E8D9;
+  --border2: #CFD8C0;
+
+  /* text */
+  --text: #25301F;
+  --muted: #75816C;
+
+  /* radius */
+  --r: 14px;
+  --rs: 10px;
+
+  /* elevation */
+  --shadow: 0 1px 2px rgba(37, 48, 31, .04), 0 4px 14px rgba(37, 48, 31, .06);
+  --shadow-hover: 0 2px 6px rgba(37, 48, 31, .06), 0 10px 24px rgba(37, 48, 31, .09);
+
+  /* type */
+  --display: 'Baloo 2', sans-serif;
+  --sans: 'IBM Plex Sans', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+button {
+  font-family: var(--sans);
+}

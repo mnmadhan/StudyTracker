@@ -1,0 +1,84 @@
+/* ==========================================================================
+   Onboarding
+   The "what are you going to study?" screen shown when no goal is selected.
+   ========================================================================== */
+
+.goal-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 72vh;
+  text-align: center;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.gs-eyebrow { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--brand); letter-spacing: 1px; margin-bottom: 14px; }
+.gs-title { font-family: var(--display); font-size: 31px; font-weight: 700; color: var(--text); margin-bottom: 10px; letter-spacing: -.3px; }
+.gs-sub { font-size: 14px; color: var(--muted); margin-bottom: 28px; line-height: 1.7; }
+
+.big-inp {
+  width: 100%;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1.5px solid var(--border2);
+  border-radius: var(--r);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 500;
+  outline: none;
+  transition: all .2s;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+}
+.big-inp:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(55, 158, 104, .12); }
+
+.btn-start {
+  width: 100%;
+  padding: 14px;
+  border-radius: var(--r);
+  border: 1.5px solid var(--border2);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all .18s;
+}
+.btn-start:hover { border-color: var(--brand); color: var(--brand); transform: translateY(-1px); }
+.btn-start:active { transform: scale(.98); }
+
+.examples { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+.ex-chip {
+  padding: 6px 14px;
+  border-radius: 99px;
+  border: 1px solid var(--border2);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  background: var(--surface);
+  transition: all .15s;
+}
+.ex-chip:hover { border-color: var(--brand); color: var(--brand); background: #E4F2E9; transform: translateY(-1px); }
+
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 16px 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.or-divider::before, .or-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }

@@ -1,0 +1,72 @@
+/* ==========================================================================
+   Dashboard
+   Goal header, the stat tally line, and the progress/motivation banner at
+   the top of a goal's dashboard view.
+   ========================================================================== */
+
+.goal-header {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px 22px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  box-shadow: var(--shadow);
+}
+.goal-info { display: flex; align-items: center; gap: 14px; }
+.goal-name { font-family: var(--display); font-size: 21px; font-weight: 700; color: var(--text); }
+.goal-stats { display: flex; gap: 22px; }
+.goal-stat { text-align: center; }
+.goal-stat-value { font-family: var(--mono); font-size: 19px; font-weight: 600; color: var(--brand); }
+.goal-stat-label { font-family: var(--mono); font-size: 9px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+.goal-actions { display: flex; gap: 8px; }
+.edit-goal-btn {
+  background: none;
+  border: 1px solid var(--border2);
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px;
+  border-radius: var(--rs);
+  transition: all .15s;
+}
+.edit-goal-btn:hover { border-color: var(--brand); color: var(--brand); }
+
+/* stat tally line — plain numbers divided by hairline rules, no icon boxes */
+.stat-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  margin-bottom: 18px;
+  padding: 16px 20px;
+  border-radius: var(--r);
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.stat-unit { flex: 1; padding: 0 20px; border-left: 1px solid var(--border); }
+.stat-unit:first-child { border-left: none; padding-left: 0; }
+.stat-val { font-family: var(--mono); font-size: 25px; font-weight: 600; color: var(--text); line-height: 1; }
+.stat-lbl { font-family: var(--mono); font-size: 9px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-top: 6px; }
+
+/* motivation banner + overall progress bar */
+.banner {
+  background: linear-gradient(135deg, #EBF6EF, #FFF3E8);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 15px 18px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.banner-msg { font-size: 13px; color: var(--text); flex: 1; font-weight: 500; }
+.banner-pct { font-family: var(--mono); font-size: 24px; font-weight: 700; color: var(--brand); }
+.big-prog { background: var(--border); border-radius: 99px; height: 6px; overflow: hidden; margin-bottom: 20px; }
+.big-prog-fill { height: 100%; background: linear-gradient(90deg, var(--brand), #5CC08A); border-radius: 99px; transition: width .7s cubic-bezier(.34, 1.3, .64, 1); }

@@ -1,65 +1,66 @@
 # StudyTracker — AI Roadmap Generator + Adaptive Tracker
 
-Two parts:
+- **`backend/`** — Express API: accounts (email + password), cloud sync, and the Gemini-powered
+  AI features. Needs a Postgres database. The Gemini key never leaves the server.
+- **`frontend/`** — React (Vite) app, also packaged for Android with Capacitor.
 
-- **`backend/`** — Express server that talks to Google Gemini. Holds the
-  API key server-side (never exposed to the browser). Exposes REST
-  endpoints for roadmap generation, extending a roadmap, adaptive
-  replanning based on progress, and daily task suggestions.
-- **`frontend/`** — The React app (Vite). Same UI you had, plus:
-  - Difficulty + hours/week inputs when generating a roadmap
-  - AI-suggested resource links per topic (shown when you expand a topic's notes)
-  - **AI Pace Check**: analyzes your actual progress and tells you if
-    you're ahead/on track/behind/stalled, with actionable recommendations,
-    and can suggest new phases to append when you're close to finishing
-  - **Today's AI Plan**: suggests 2-5 concrete tasks for today pulled from
-    your actual incomplete topics/projects, one click to add them as tasks
-  - A live connection indicator in the sidebar so you know if the AI
-    backend is reachable
+## Accounts and sync
 
-## Quick start
+Sign in on any device and your goals, phases, topics and progress are the same everywhere.
 
-**1. Backend**
+- Changes are saved on the device instantly (the app works offline) and pushed to your account
+  about a second later. Other devices pick them up when you open/focus the app, when the network
+  returns, or within 30 seconds.
+- If two devices edit before syncing, the copies are **merged** (nothing is overwritten). The one
+  trade-off: something you deleted on one device can reappear if the other device still had it.
+- Goals created before accounts existed are uploaded to your account on first sign-in.
+- Account menu (top right): sync status, *Sync now*, *Sign out*, *Delete account*.
+
+## Run locally
 
 ```bash
+# 1. A Postgres database (any works). Quick local one with Docker:
+docker run -d --name st-pg -e POSTGRES_PASSWORD=pw -p 5432:5432 postgres:16
+
+# 2. Backend
 cd backend
-cp .env.example .env
-# edit .env and paste your free Gemini key from https://aistudio.google.com/apikey
+cp .env.example .env     # fill GEMINI_API_KEY, JWT_SECRET, DATABASE_URL=postgres://postgres:pw@localhost:5432/postgres
 npm install
-npm start
+npm start                # http://localhost:8787  (tables are created automatically)
+npm test                 # integration tests (needs DATABASE_URL)
+
+# 3. Frontend
+cd ../frontend
+cp .env.example .env
+npm install
+npm run dev              # http://localhost:5173
 ```
 
-Runs on `http://localhost:8787` by default.
+## Deploy
 
-**2. Frontend**
+**Database** — create a free Postgres (Neon / Supabase) and copy its connection string.
+
+**Backend (Render, Railway, Fly …)** — root dir `backend`, build `npm install`, start `npm start`.
+Environment variables: `GEMINI_API_KEY`, `DATABASE_URL`, `JWT_SECRET`, `NODE_ENV=production`,
+`ALLOWED_ORIGINS` (your website's origin, if you host one). Do not commit `.env`.
+
+**Frontend** — `VITE_API_BASE_URL=https://your-backend npm run build`, then host `dist/` anywhere static.
+
+**Android** — after changing the frontend:
 
 ```bash
 cd frontend
-cp .env.example .env   # only needed if your backend isn't on localhost:8787
-npm install
-npm run dev
+npm run build
+npx cap sync android
+npx cap open android     # build/sign the APK in Android Studio
 ```
 
-Runs on `http://localhost:5173` by default (Vite's default). Open that URL.
+The app id is `com.studytracker.app` (change it in `capacitor.config.json`, `android/app/build.gradle`
+and the Java package if you want your own). Keep your signing keystore out of git.
 
-## How the AI features work
+## Security notes
 
-All AI calls go: **frontend → your backend → Gemini**. The Gemini key
-lives only in `backend/.env` and is never sent to or visible in the
-browser. See `backend/README.md` for endpoint details.
-
-### Notes on AI-suggested resource links
-
-The model is instructed to only include a resource link when it's
-confident it's a real, well-known source (official docs, MDN, etc.),
-and to omit resources rather than guess. LLMs can still occasionally
-get URLs wrong — treat these as suggestions to verify, not guarantees.
-
-## Deploying
-
-- Backend: any Node host works (Render, Railway, Fly.io, a VPS). Set
-  `GEMINI_API_KEY` and `ALLOWED_ORIGINS` (your deployed frontend's origin)
-  as environment variables there — don't commit `.env`.
-- Frontend: build with `npm run build` in `frontend/`, deploy `dist/`
-  anywhere static (Vercel, Netlify, Cloudflare Pages). Set
-  `VITE_API_BASE_URL` to your deployed backend's URL at build time.
+- AI endpoints require a signed-in user and are limited per user (burst + daily cap, `AI_DAILY_LIMIT`).
+- Passwords are hashed with bcrypt; login/register are rate-limited. There is no email
+  verification or password-reset flow yet — add one (e.g. via an email provider) before inviting the public.
+- AI-suggested resource links can be wrong; treat them as suggestions.

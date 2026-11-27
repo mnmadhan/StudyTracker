@@ -1,33 +1,22 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   BookOpen, Target, CheckCircle, Plus, Trash2, Edit2, Save, X,
-  ChevronDown, ChevronUp, MoreVertical, Clock, AlarmClock,
+  ChevronDown, ChevronUp, ChevronRight, MoreVertical, Clock, AlarmClock,
   Circle, Layers, BarChart2, History, ListTodo, Github,
   ArrowRight, Zap, GripVertical,
   Sparkles, Loader2, AlertCircle, TrendingUp, RefreshCw,
   CalendarCheck, ExternalLink
 } from "lucide-react";
 import { generateRoadmap, extendRoadmap, replanRoadmap, getDailyPlan, checkBackendHealth } from "./api";
+import { todayStr, offsetToDate, prettyDate } from "./dates";
+
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 const uid = () => Math.random().toString(36).slice(2, 10);
-const KEY = "study_planner_v4";
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } };
-const save = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} };
-const todayStr = () => new Date().toISOString().slice(0, 10);
-const INIT = { goals: [] };
 
 /* ---------- AI Roadmap Generator + Adaptive Tracker ----------
    All AI calls now go through the backend proxy in ./api.js, which holds
    the Gemini key server-side. See api.js + backend/README.md. */
-
-// Turns a 1-based day offset (from a phase's start) into an actual ISO
-// date string, anchored on today since a freshly generated phase has no
-// start date yet.
-function offsetToDate(dayOffset) {
-  const d = new Date();
-  d.setDate(d.getDate() + Math.max(0, (dayOffset || 1) - 1));
-  return d.toISOString().slice(0, 10);
-}
 
 // Turns AI phase output (topics may be strings or {title,resources}) into
 // the app's internal phase shape used throughout the UI/localStorage.
@@ -96,23 +85,6 @@ const motivate = (pct, total) => {
   if (pct >= 25) return "Early days. The habit is what matters now.";
   return "Just getting started.";
 };
-
-function Ring({ pct }) {
-  const sz = 44, s = 4, r = (sz - s) / 2, circ = 2 * Math.PI * r;
-  const off = circ - (pct / 100) * circ;
-  const col = pct >= 75 ? "var(--green)" : pct >= 50 ? "var(--amber)" : pct >= 25 ? "var(--brand2)" : "var(--brand)";
-  return (
-    <div className="ring-wrap">
-      <svg width={sz} height={sz}>
-        <circle cx={sz / 2} cy={sz / 2} r={r} fill="none" stroke="var(--border)" strokeWidth={s} />
-        <circle cx={sz / 2} cy={sz / 2} r={r} fill="none" stroke={col} strokeWidth={s}
-          strokeDasharray={circ} strokeDashoffset={off} strokeLinecap="round"
-          style={{ transition: "stroke-dashoffset .5s ease" }} />
-      </svg>
-      <div className="ring-pct">{pct}%</div>
-    </div>
-  );
-}
 
 function TopicRow({ phaseId, topic, fns }) {
   const [edit, setEdit] = useState(false);
@@ -213,7 +185,7 @@ function TaskRow({ phaseId, task, fns }) {
       </button>
       <span className={`task-title ${task.status === "studied" ? "done" : ""}`}>{task.title}</span>
       <span className={`status-badge ${badgeCls}`}>{cfg.label}</span>
-      {task.dueDate && <span className="task-date">{task.dueDate}</span>}
+      {task.dueDate && <span className="task-date">{prettyDate(task.dueDate)}</span>}
       <div className="item-actions">
         <button className="item-btn del" onClick={() => fns.deleteTask(phaseId, task.id)}><Trash2 size={12} /></button>
       </div>
@@ -221,7 +193,7 @@ function TaskRow({ phaseId, task, fns }) {
   );
 }
 
-function PhaseCard({ phase, index, fns, dragHandleProps }) {
+function PhaseCard({ phase, index, fns }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState("topics");
   const [menu, setMenu] = useState(false);
@@ -252,11 +224,8 @@ function PhaseCard({ phase, index, fns, dragHandleProps }) {
   const addTask = () => { if (taskD.trim()) { fns.addTask(phase.id, taskD.trim(), taskDate); setTaskD(""); } };
 
   return (
-    <div className="phase-item">
-      <div className="drag-handle" {...dragHandleProps}>
-        <GripVertical size={16} />
-      </div>
-      <div className="phase-card fade" style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}>
+    <div className={`phase-item${total > 0 && pct === 100 ? " complete" : ""}`}>
+      <div className="phase-card">
         {editMode ? (
           <div className="edit-row">
             <input className="edit-fi" value={eTitle} onChange={e => setETitle(e.target.value)} placeholder="Phase title" />
@@ -268,25 +237,24 @@ function PhaseCard({ phase, index, fns, dragHandleProps }) {
           </div>
         ) : (
           <div className="phase-head">
-            <button className="exp-btn" onClick={() => setOpen(o => !o)}>
+            <button className="exp-btn" onClick={() => setOpen(o => !o)} aria-label={open ? "Collapse phase" : "Expand phase"} aria-expanded={open}>
               {open ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
             </button>
-            <div className="ph-index">{String(index + 1).padStart(2, "0")}</div>
+            <div className="ph-index" aria-label={`Phase ${index + 1}`}>{index + 1}</div>
             <div style={{ flex: 1, minWidth: 0 }} onClick={() => setOpen(o => !o)}>
               <div className="ph-title">{phase.title}</div>
               {(phase.duration || phase.startDate) && (
                 <div className="ph-dur">
-                  {phase.duration && `${phase.duration}`}
-                  {phase.startDate && ` · ${phase.startDate}${phase.endDate ? " \u2192 " + phase.endDate : ""}`}
+                  {[phase.duration, phase.startDate && `${prettyDate(phase.startDate)}${phase.endDate ? ` to ${prettyDate(phase.endDate)}` : ""}`].filter(Boolean).join(", ")}
                 </div>
               )}
             </div>
-            <Ring pct={pct} />
+            <div className="ph-prog"><span>{done}/{total}</span><div className="ph-bar"><i style={{ width: `${pct}%` }} /></div></div>
             <div className="menu-wrap" ref={menuRef}>
-              <button className="icon-btn" onClick={() => setMenu(m => !m)}><MoreVertical size={16} /></button>
+              <button className="icon-btn" onClick={() => setMenu(m => !m)} aria-label="Phase options"><MoreVertical size={16} /></button>
               {menu && (
                 <div className="dropdown">
-                  <button onClick={() => { setEditMode(true); setMenu(false); }}><Edit2 size={13} /> Edit phase</button>
+                  <button onClick={() => { setEditMode(true); setMenu(false); }}><Edit2 size={14} /> Edit phase</button>
                   <button className="del" onClick={() => { if (confirm("Delete this phase?")) fns.deletePhase(phase.id); setMenu(false); }}>
                     <Trash2 size={13} /> Delete
                   </button>
@@ -297,10 +265,10 @@ function PhaseCard({ phase, index, fns, dragHandleProps }) {
         )}
 
         <div className="phase-meta">
-          <span className="phase-meta-item"><BookOpen size={12} /> {phase.topics.length} Topics</span>
-          <span className="phase-meta-item"><Target size={12} /> {phase.projects.length} Projects</span>
-          <span className="phase-meta-item"><ListTodo size={12} /> {(phase.tasks || []).length} Tasks</span>
-          <span className="phase-meta-item"><CheckCircle size={12} /> {done} Done</span>
+          <span className="phase-meta-item">
+            {plural(phase.topics.length, "topic")}, {plural(phase.projects.length, "project")}, {plural((phase.tasks || []).length, "task")}
+          </span>
+          <span className="phase-meta-item ph-meta-done">{done} of {total} done</span>
         </div>
 
         {open && (
@@ -315,7 +283,7 @@ function PhaseCard({ phase, index, fns, dragHandleProps }) {
               <>
                 <div className="add-row">
                   <input className="add-inp" value={topicD} onChange={e => setTopicD(e.target.value)}
-                    placeholder="Add topic..." onKeyDown={e => e.key === "Enter" && addTopic()} />
+                    placeholder="Add a topic" onKeyDown={e => e.key === "Enter" && addTopic()} />
                   <button className="btn-sm" onClick={addTopic}><Plus size={15} /></button>
                 </div>
                 {phase.topics.length === 0 && <div className="empty-ph">No topics yet</div>}
@@ -327,7 +295,7 @@ function PhaseCard({ phase, index, fns, dragHandleProps }) {
               <>
                 <div className="add-row">
                   <input className="add-inp" value={projD} onChange={e => setProjD(e.target.value)}
-                    placeholder="Add project..." onKeyDown={e => e.key === "Enter" && addProj()} />
+                    placeholder="Add a project" onKeyDown={e => e.key === "Enter" && addProj()} />
                   <button className="btn-sm" onClick={addProj}><Plus size={15} /></button>
                 </div>
                 {phase.projects.length === 0 && <div className="empty-ph">No projects yet</div>}
@@ -339,7 +307,7 @@ function PhaseCard({ phase, index, fns, dragHandleProps }) {
               <>
                 <div className="add-row">
                   <input className="add-inp" value={taskD} onChange={e => setTaskD(e.target.value)}
-                    placeholder="Daily task..." onKeyDown={e => e.key === "Enter" && addTask()} style={{ flex: 2 }} />
+                    placeholder="Add a task" onKeyDown={e => e.key === "Enter" && addTask()} style={{ flex: 2 }} />
                   <input className="add-inp" type="date" value={taskDate}
                     onChange={e => setTaskDate(e.target.value)} style={{ maxWidth: 148 }} />
                   <button className="btn-sm" onClick={addTask}><Plus size={15} /></button>
@@ -380,15 +348,14 @@ function GoalScreen({ onSet, onGenerate, backendUp }) {
 
   return (
     <div className="goal-screen fade">
-      <div className="gs-eyebrow">— new goal —</div>
-      <div className="gs-title">What are you going to study?</div>
-      <div className="gs-sub">Type a topic — generate a roadmap automatically, or build one yourself</div>
+      <div className="gs-title">What do you want to learn?</div>
+      <div className="gs-sub">Name a subject and the AI drafts a roadmap you can edit, or start from a blank goal.</div>
       <input className="big-inp" value={val} onChange={e => setVal(e.target.value)}
         placeholder="e.g., Java Full Stack Development"
         onKeyDown={e => e.key === "Enter" && !generating && (backendUp ? generate() : submit())} autoFocus />
 
-      <button className="ex-chip" style={{ marginBottom: 10 }} onClick={() => setShowAdvanced(s => !s)}>
-        {showAdvanced ? "Hide" : "Customize"} difficulty & pace
+      <button className="ex-chip custom" onClick={() => setShowAdvanced(s => !s)}>
+        {showAdvanced ? "Hide level and pace" : "Set level and weekly hours"}
       </button>
       {showAdvanced && (
         <div className="add-phase-row" style={{ marginBottom: 12, width: "100%" }}>
@@ -398,17 +365,17 @@ function GoalScreen({ onSet, onGenerate, backendUp }) {
             <option value="advanced">Advanced</option>
           </select>
           <input className="fi" type="number" min="1" max="80" value={hoursPerWeek}
-            onChange={e => setHoursPerWeek(e.target.value)} placeholder="Hours/week (optional)" />
+            onChange={e => setHoursPerWeek(e.target.value)} placeholder="Hours per week (optional)" />
         </div>
       )}
 
-      <button className="btn-ai" onClick={generate} disabled={generating || !val.trim() || !backendUp} title={!backendUp ? "AI backend not reachable" : undefined}>
+      <button className="btn-ai" onClick={generate} disabled={generating || !val.trim() || !backendUp} title={!backendUp ? "AI service not reachable" : undefined}>
         {generating ? <Loader2 size={17} className="spin" /> : <Sparkles size={17} />}
-        {generating ? "Generating roadmap…" : "Generate Roadmap with AI"}
+        {generating ? "Drafting your roadmap…" : "Generate a roadmap"}
       </button>
 
       {!backendUp ? (
-        <div className="ai-hint">AI backend isn't reachable right now — start it (see backend/README.md), or create your goal manually below.</div>
+        <div className="ai-hint">Can't reach the AI service right now. You can still start a blank goal.</div>
       ) : error ? (
         <div className="ai-error"><AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />{error}</div>
       ) : null}
@@ -416,8 +383,9 @@ function GoalScreen({ onSet, onGenerate, backendUp }) {
       <div className="or-divider">or</div>
 
       <button className="btn-start" onClick={submit}>
-        <Zap size={17} /> Create Goal Manually <ArrowRight size={17} />
+        Start a blank goal
       </button>
+      <div className="examples-lbl">Or pick an example</div>
       <div className="examples">
         {EXAMPLES.map(ex => (
           <button key={ex} className="ex-chip" onClick={() => onSet(ex)}>{ex}</button>
@@ -529,14 +497,6 @@ function Dashboard({ goal, fns, onEditGoal, onDeleteGoal, backendUp, onGenerateP
     setPhTitle(""); setPhDur(""); setPhStart(todayStr()); setPhEnd("");
   };
 
-  const handleDragEnd = (result) => {
-    if (!result.destination) return;
-    const items = Array.from(phases);
-    const [reorderedItem] = items.splice(result.source.index, 1);
-    items.splice(result.destination.index, 0, reorderedItem);
-    fns.reorderPhases(goal.id, items);
-  };
-
   return (
     <>
       <div className="goal-header">
@@ -549,30 +509,24 @@ function Dashboard({ goal, fns, onEditGoal, onDeleteGoal, backendUp, onGenerateP
             </>
           ) : (
             <>
-              <div className="goal-name">{goal.name}</div>
               <button className="edit-goal-btn" onClick={() => { setGoalDraft(goal.name); setEditGoal(true); }}>
-                <Edit2 size={11} /> edit
+                <Edit2 size={13} /> Rename goal
               </button>
             </>
           )}
         </div>
-        <div className="goal-stats">
-          <div className="goal-stat"><div className="goal-stat-value">{phases.length}</div><div className="goal-stat-label">Phases</div></div>
-          <div className="goal-stat"><div className="goal-stat-value">{tT + tP + tTasks}</div><div className="goal-stat-label">Total</div></div>
-          <div className="goal-stat"><div className="goal-stat-value">{doneItems}</div><div className="goal-stat-label">Done</div></div>
-        </div>
         <div className="goal-actions">
           <button className="edit-goal-btn" onClick={() => onDeleteGoal(goal.id)} style={{ color: "var(--red)" }}>
-            <Trash2 size={12} /> Delete Goal
+            <Trash2 size={13} /> Delete goal
           </button>
         </div>
       </div>
 
       <div className="stat-line">
-        <div className="stat-unit"><div className="stat-val">{phases.length}</div><div className="stat-lbl">Phases</div></div>
-        <div className="stat-unit"><div className="stat-val">{tT}</div><div className="stat-lbl">Topics</div></div>
-        <div className="stat-unit"><div className="stat-val">{tP}</div><div className="stat-lbl">Projects</div></div>
-        <div className="stat-unit"><div className="stat-val">{tTasks}</div><div className="stat-lbl">Tasks</div></div>
+        <div className="stat-unit"><div className="stat-val">{phases.length}</div><div className="stat-lbl">phases</div></div>
+        <div className="stat-unit"><div className="stat-val">{tT}</div><div className="stat-lbl">topics</div></div>
+        <div className="stat-unit"><div className="stat-val">{tP}</div><div className="stat-lbl">projects</div></div>
+        <div className="stat-unit"><div className="stat-val">{tTasks}</div><div className="stat-lbl">tasks</div></div>
       </div>
 
       <div className="banner">
@@ -583,14 +537,15 @@ function Dashboard({ goal, fns, onEditGoal, onDeleteGoal, backendUp, onGenerateP
 
       <div className="ai-panel">
         <div className="ai-panel-head">
-          <span className="ai-panel-title"><TrendingUp size={15} style={{ color: "var(--brand)" }} /> AI Pace Check</span>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <span className="ai-panel-title"><TrendingUp size={16} /> Pace check</span>
+          <div className="ai-panel-controls">
             {replan && <span className="pace-pill" style={{ background: PACE_LABEL[replan.paceStatus]?.color }}>{PACE_LABEL[replan.paceStatus]?.text}</span>}
-            <input className="fi" type="date" value={targetDate} onChange={e => setTargetDate(e.target.value)}
-              title="Optional target completion date" style={{ maxWidth: 150, padding: "6px 10px", fontSize: 11 }} />
-            <button className="btn-ai-outline" onClick={runReplan} disabled={replanLoading || !backendUp} title={!backendUp ? "AI backend not reachable" : undefined}>
+            <label className="inline-lbl">Finish by
+              <input className="fi" type="date" value={targetDate} onChange={e => setTargetDate(e.target.value)} />
+            </label>
+            <button className="btn-ai-outline" onClick={runReplan} disabled={replanLoading || !backendUp} title={!backendUp ? "AI service not reachable" : undefined}>
               {replanLoading ? <Loader2 size={13} className="spin" /> : <RefreshCw size={13} />}
-              {replanLoading ? "Checking…" : "Check pace & replan"}
+              {replanLoading ? "Checking…" : "Check my pace"}
             </button>
           </div>
         </div>
@@ -601,16 +556,16 @@ function Dashboard({ goal, fns, onEditGoal, onDeleteGoal, backendUp, onGenerateP
             {replan.recommendations?.length > 0 && (
               <div className="ai-rec-list">
                 {replan.recommendations.map((r, i) => (
-                  <div key={i} className="ai-rec-item"><Zap size={12} /> {r}</div>
+                  <div key={i} className="ai-rec-item"><ChevronRight size={12} /> {r}</div>
                 ))}
               </div>
             )}
             {replan.newPhases?.length > 0 && (
-              <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
-                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, color: "var(--text)" }}>
-                  AI suggests {replan.newPhases.length} new phase{replan.newPhases.length > 1 ? "s" : ""}: {replan.newPhases.map(p => p.title).join(", ")}
+              <div className="ai-newphases">
+                <div>
+                  Suggested {replan.newPhases.length} new phase{replan.newPhases.length > 1 ? "s" : ""}: {replan.newPhases.map(p => p.title).join(", ")}
                 </div>
-                <button className="btn-ai-sm" onClick={applyReplanPhases}><Plus size={13} /> Add these phases to the roadmap</button>
+                <button className="btn-ai-sm" onClick={applyReplanPhases}><Plus size={14} /> Add to roadmap</button>
               </div>
             )}
           </>
@@ -619,10 +574,10 @@ function Dashboard({ goal, fns, onEditGoal, onDeleteGoal, backendUp, onGenerateP
 
       <div className="ai-panel">
         <div className="ai-panel-head">
-          <span className="ai-panel-title"><CalendarCheck size={15} style={{ color: "var(--brand)" }} /> Today's AI Plan</span>
-          <button className="btn-ai-outline" onClick={runDailyPlan} disabled={dailyLoading || !backendUp} title={!backendUp ? "AI backend not reachable" : undefined}>
+          <span className="ai-panel-title"><CalendarCheck size={16} /> Today's plan</span>
+          <button className="btn-ai-outline" onClick={runDailyPlan} disabled={dailyLoading || !backendUp} title={!backendUp ? "AI service not reachable" : undefined}>
             {dailyLoading ? <Loader2 size={13} className="spin" /> : <Sparkles size={13} />}
-            {dailyLoading ? "Thinking…" : "Suggest today's tasks"}
+            {dailyLoading ? "Planning…" : "Plan my day"}
           </button>
         </div>
         {dailyError && <div className="ai-error"><AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />{dailyError}</div>}
@@ -638,7 +593,7 @@ function Dashboard({ goal, fns, onEditGoal, onDeleteGoal, backendUp, onGenerateP
                 </div>
                 <span className="daily-task-min">{t.estMinutes}m</span>
                 <button className="item-btn" disabled={addedTasks[i]} onClick={() => addSuggestedTask(t, i)}
-                  title="Add as a task for today" style={addedTasks[i] ? { color: "var(--green)" } : undefined}>
+                  title="Add to today's tasks" aria-label="Add to today's tasks" style={addedTasks[i] ? { color: "var(--green)" } : undefined}>
                   {addedTasks[i] ? <CheckCircle size={14} /> : <Plus size={14} />}
                 </button>
               </div>
@@ -647,49 +602,14 @@ function Dashboard({ goal, fns, onEditGoal, onDeleteGoal, backendUp, onGenerateP
         )}
       </div>
 
-      <div className="add-phase-box">
-        <div className="add-phase-head" style={{ justifyContent: "space-between", display: "flex", width: "100%" }}>
-          <span><Plus size={15} style={{ color: "var(--brand)" }} /> Add Phase to "{goal.name}"</span>
-          <button className="btn-ai-sm" onClick={() => setShowAiRow(v => !v)}>
-            <Sparkles size={13} /> Generate with AI
-          </button>
-        </div>
-        {showAiRow && (
-          <div style={{ width: "100%", marginBottom: 10 }}>
-            <div className="add-phase-row">
-              <input className="fi" value={aiHint} onChange={e => setAiHint(e.target.value)}
-                placeholder={`What to cover next (defaults to "${goal.name}")`}
-                onKeyDown={e => e.key === "Enter" && runGeneratePhases()} style={{ flex: 1 }} />
-              <button className="btn-ai-sm" onClick={runGeneratePhases} disabled={aiGenerating || !backendUp} title={!backendUp ? "AI backend not reachable" : undefined}>
-                {aiGenerating ? <Loader2 size={13} className="spin" /> : <Sparkles size={13} />}
-                {aiGenerating ? "Generating…" : "Generate"}
-              </button>
-            </div>
-            {!backendUp ? (
-              <div className="ai-hint" style={{ textAlign: "left" }}>AI backend isn't reachable — see backend/README.md.</div>
-            ) : aiError ? (
-              <div className="ai-error"><AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />{aiError}</div>
-            ) : null}
-          </div>
-        )}
-        <div className="add-phase-row">
-          <input className="fi" value={phTitle} onChange={e => setPhTitle(e.target.value)}
-            placeholder="Phase name (e.g. Core Java)" onKeyDown={e => e.key === "Enter" && addPhase()} style={{ flex: 2 }} />
-          <input className="fi" value={phDur} onChange={e => setPhDur(e.target.value)}
-            placeholder="Duration (e.g. 20 days)" style={{ maxWidth: 165 }} onKeyDown={e => e.key === "Enter" && addPhase()} />
-          <input className="fi" type="date" value={phStart} onChange={e => setPhStart(e.target.value)} style={{ maxWidth: 148 }} />
-          <input className="fi" type="date" value={phEnd} onChange={e => setPhEnd(e.target.value)} style={{ maxWidth: 148 }} />
-          <button className="btn-add" onClick={addPhase}><Plus size={14} /> Add Phase</button>
-        </div>
-      </div>
-
       {phases.length === 0 ? (
         <div className="empty-state">
-          <Layers size={44} style={{ color: "var(--border2)", display: "block", margin: "0 auto" }} />
-          <h3>No phases yet</h3>
-          <p>Add your first phase above — e.g. "Phase 1: Basics (15 days)"</p>
+          <h3>Nothing planned yet</h3>
+          <p>Add a phase below, or let the AI draft a few from your goal. Each phase holds topics to learn, projects to build and daily tasks.</p>
         </div>
       ) : (
+        <>
+        <h2 className="phases-section-title">Roadmap</h2>
         <div className="phases-list">
           {phases.map((ph, idx) => (
             <PhaseCard key={ph.id} phase={ph} index={idx} fns={{
@@ -705,13 +625,48 @@ function Dashboard({ goal, fns, onEditGoal, onDeleteGoal, backendUp, onGenerateP
               addTask: (pid, title, date) => fns.addTask(goal.id, pid, title, date),
               updateTask: (pid, tid, data) => fns.updateTask(goal.id, pid, tid, data),
               deleteTask: (pid, tid) => fns.deleteTask(goal.id, pid, tid),
-            }} dragHandleProps={{
-              ...fns.dragHandleProps?.(idx),
-              style: { cursor: 'grab' }
             }} />
           ))}
         </div>
+        </>
       )}
+
+      <div className="add-phase-box">
+        <div className="add-phase-head" style={{ justifyContent: "space-between", display: "flex", width: "100%" }}>
+          <span>Add a phase</span>
+          <button className="btn-ai-sm" onClick={() => setShowAiRow(v => !v)}>
+            <Sparkles size={14} /> Draft with AI
+          </button>
+        </div>
+        {showAiRow && (
+          <div style={{ width: "100%", marginBottom: 10 }}>
+            <div className="add-phase-row">
+              <input className="fi" value={aiHint} onChange={e => setAiHint(e.target.value)}
+                placeholder={`What to cover next (defaults to "${goal.name}")`}
+                onKeyDown={e => e.key === "Enter" && runGeneratePhases()} style={{ flex: 1 }} />
+              <button className="btn-ai-sm" onClick={runGeneratePhases} disabled={aiGenerating || !backendUp} title={!backendUp ? "AI service not reachable" : undefined}>
+                {aiGenerating ? <Loader2 size={13} className="spin" /> : <Sparkles size={13} />}
+                {aiGenerating ? "Drafting…" : "Draft phases"}
+              </button>
+            </div>
+            {!backendUp ? (
+              <div className="ai-hint">Can't reach the AI service right now.</div>
+            ) : aiError ? (
+              <div className="ai-error"><AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />{aiError}</div>
+            ) : null}
+          </div>
+        )}
+        <div className="add-phase-row">
+          <input className="fi" value={phTitle} onChange={e => setPhTitle(e.target.value)}
+            placeholder="Phase name, e.g. Core Java" onKeyDown={e => e.key === "Enter" && addPhase()} style={{ flex: 2 }} />
+          <input className="fi" value={phDur} onChange={e => setPhDur(e.target.value)}
+            placeholder="Duration, e.g. 20 days" style={{ maxWidth: 165 }} onKeyDown={e => e.key === "Enter" && addPhase()} />
+          <input className="fi" type="date" value={phStart} onChange={e => setPhStart(e.target.value)} style={{ maxWidth: 148 }} />
+          <input className="fi" type="date" value={phEnd} onChange={e => setPhEnd(e.target.value)} style={{ maxWidth: 148 }} />
+          <button className="btn-add" onClick={addPhase}><Plus size={15} /> Add phase</button>
+        </div>
+      </div>
+
     </>
   );
 }
@@ -730,9 +685,8 @@ function HistoryView({ goals }) {
 
   if (!allItems.length) return (
     <div className="empty-state">
-      <History size={44} style={{ color: "var(--border2)", display: "block", margin: "0 auto" }} />
-      <h3>No completions yet</h3>
-      <p>Mark topics, projects and tasks as done to see history here.</p>
+      <h3>Nothing finished yet</h3>
+      <p>Tick off a topic, project or task and it shows up here.</p>
     </div>
   );
 
@@ -743,14 +697,14 @@ function HistoryView({ goals }) {
         <div className="hist-card fade" key={g.goalName}>
           <div className="hist-head">
             <span className="hist-phase">{g.goalName}</span>
-            <span className="hist-badge">{g.items.length} completed</span>
+            <span className="hist-badge">{g.items.length} done</span>
           </div>
           <div className="hist-items">
             {g.items.map(it => (
               <div className="hist-item" key={it.id}>
                 <div className={`h-dot ${dotCls[it.kind]}`} />
                 <span style={{ flex: 1 }}>{it.title}</span>
-                <span style={{ fontSize: 10, color: "var(--muted)", fontWeight: 600 }}>{it.kind}</span>
+                <span className="hist-kind">{it.kind}</span>
               </div>
             ))}
           </div>
@@ -760,8 +714,7 @@ function HistoryView({ goals }) {
   );
 }
 
-export default function App() {
-  const [data, setData] = useState(() => load() || INIT);
+export default function App({ data, update, accountMenu }) {
   const [view, setView] = useState("dashboard");
   const [selectedGoalId, setSelectedGoalId] = useState(null);
   const [showAddGoalModal, setShowAddGoalModal] = useState(false);
@@ -774,8 +727,6 @@ export default function App() {
     const interval = setInterval(check, 30000);
     return () => { cancelled = true; clearInterval(interval); };
   }, []);
-
-  const update = useCallback(next => { setData(next); save(next); }, []);
 
   const addGoal = (name) => {
     const newGoal = {
@@ -956,6 +907,7 @@ export default function App() {
     const result = await replanRoadmap({
       goalName: goal.name,
       targetDate,
+      today: todayStr(),
       phases: phasesProgressSummary(goal.phases)
     });
     return result;
@@ -965,6 +917,7 @@ export default function App() {
   const runDailyPlan = async (goal) => {
     const result = await getDailyPlan({
       goalName: goal.name,
+      today: todayStr(),
       phases: phasesForDailyPlan(goal.phases)
     });
     return result;
@@ -978,23 +931,20 @@ export default function App() {
     addAIPhasesToGoal
   };
 
-  useEffect(() => {
-    if (data.goals.length && !selectedGoalId) {
-      setSelectedGoalId(data.goals[0].id);
-    }
-  }, [data.goals, selectedGoalId]);
 
-  const selectedGoal = data.goals.find(g => g.id === selectedGoalId);
+  // Falls back to the first goal when nothing is selected or the selected one was removed (e.g. on another device).
+  const selectedGoal = data.goals.find(g => g.id === selectedGoalId) || data.goals[0];
 
   if (!data.goals.length) {
     return (
       <>
-        <div style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
-          <div style={{ padding: "18px 28px", borderBottom: "1px solid var(--border)", background: "var(--surface)", display: "flex", alignItems: "center", gap: 10 }}>
-            <div className="sb-logo" style={{ width: 30, height: 30, borderRadius: 8 }}><BookOpen size={15} /></div>
-            <span style={{ fontWeight: 800, fontSize: 15, color: "var(--text)" }}>StudyPlanner</span>
+        <div className="empty-wrap">
+          <div className="empty-top">
+            <div className="sb-logo"><BookOpen size={16} /></div>
+            <span className="empty-brand">StudyTracker</span>
+            <div style={{ marginLeft: "auto" }}>{accountMenu}</div>
           </div>
-          <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 20px" }}>
+          <div className="empty-main">
             <GoalScreen
               onSet={addGoal}
               backendUp={backendUp}
@@ -1027,11 +977,10 @@ export default function App() {
             <div className="sb-logo"><BookOpen size={16} /></div>
             <div className="sb-brand-text">
               <h1>StudyTracker</h1>
-              <p>A Structured Learning Planner</p>
             </div>
           </div>
           <div className="sb-goals-list">
-            <div style={{ padding: "0 6px 8px", fontSize: 11, fontWeight: 700, color: "var(--muted)", textTransform: "uppercase" }}>My Goals</div>
+            <div className="sb-goals-title">Goals</div>
             {data.goals.map((goal, idx) => {
               let goalTotal = 0, goalDone = 0;
               goal.phases.forEach(phase => {
@@ -1042,7 +991,7 @@ export default function App() {
               return (
                 <div
                   key={goal.id}
-                  className={`sb-goal-item ${selectedGoalId === goal.id ? "active" : ""}`}
+                  className={`sb-goal-item ${selectedGoal?.id === goal.id ? "active" : ""}`}
                   onClick={() => setSelectedGoalId(goal.id)}
                   draggable
                   onDragStart={(e) => { e.dataTransfer.setData("text/plain", idx); }}
@@ -1054,29 +1003,28 @@ export default function App() {
                     }
                   }}
                 >
-                  <div className="sb-goal-idx">{String(idx + 1).padStart(2, "0")}</div>
                   <div className="sb-goal-name">{goal.name}</div>
                   <div className="sb-goal-progress">{goalPct}%</div>
                 </div>
               );
             })}
-            <button className="sb-goal-item" onClick={() => setShowAddGoalModal(true)} style={{ border: "1px dashed var(--border)", marginTop: 6 }}>
-              <Plus size={14} /> Add Goal
+            <button className="sb-goal-item sb-add" onClick={() => setShowAddGoalModal(true)}>
+              <Plus size={15} /> New goal
             </button>
           </div>
           <div className="sb-nav">
             <button className={`nav-btn ${view === "dashboard" ? "active" : ""}`} onClick={() => setView("dashboard")}>
-              <BarChart2 size={17} /> <span>Dashboard</span>
+              <BarChart2 size={18} /> <span>Plan</span>
             </button>
             <button className={`nav-btn ${view === "history" ? "active" : ""}`} onClick={() => setView("history")}>
-              <History size={17} /> <span>History</span>
+              <History size={18} /> <span>History</span>
             </button>
             <div className={`backend-status ${backendUp ? "ok" : "down"}`}>
-              <span className="status-dot" /> {backendUp ? "AI connected" : "AI unreachable"}
+              <span className="status-dot" /> {backendUp ? "AI online" : "AI offline"}
             </div>
           </div>
           <div className="sb-prog">
-            <div className="sb-prog-lbl">Total Progress</div>
+            <div className="sb-prog-lbl">All goals</div>
             <div className="pbar"><div className="pbar-fill" style={{ width: `${overallProgress}%` }} /></div>
             <div className="pbar-pct">{overallProgress}%</div>
           </div>
@@ -1085,12 +1033,15 @@ export default function App() {
         <div className="main">
           <div className="topbar">
             <div>
-              <div className="topbar-title">{view === "dashboard" ? selectedGoal?.name || "Study Plan" : "Completion History"}</div>
-              <div className="topbar-sub">{view === "dashboard" ? `${selectedGoal?.phases.length || 0} phases` : "All completed items across all goals"}</div>
+              <div className="topbar-title">{view === "dashboard" ? selectedGoal?.name || "Study plan" : "History"}</div>
+              <div className="topbar-sub">{view === "dashboard" ? plural(selectedGoal?.phases.length || 0, "phase") : "Everything you have finished, across all goals"}</div>
             </div>
-            <button className="add-goal-btn" onClick={() => setShowAddGoalModal(true)}>
-              <Plus size={16} /> New Goal
-            </button>
+            <div className="topbar-actions">
+              <button className="add-goal-btn" onClick={() => setShowAddGoalModal(true)}>
+                <Plus size={16} /> New goal
+              </button>
+              {accountMenu}
+            </div>
           </div>
           <div className="content">
             {view === "dashboard" && selectedGoal && (
@@ -1158,13 +1109,13 @@ function AddGoalModal({ backendUp, onClose, onCreateManual, onGenerate }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={e => e.stopPropagation()}>
-        <h3>Create New Goal</h3>
+        <h3>New goal</h3>
         <input className="big-inp" value={name} onChange={e => setName(e.target.value)}
-          placeholder="e.g., Java Full Stack, DevOps Engineer..." autoFocus
+          placeholder="e.g. Java full stack, GATE preparation" autoFocus
           onKeyDown={e => e.key === "Enter" && !generating && name.trim() && onCreateManual(name.trim())} />
 
-        <button className="ex-chip" style={{ marginBottom: 10 }} onClick={() => setShowAdvanced(s => !s)}>
-          {showAdvanced ? "Hide" : "Customize"} difficulty & pace
+        <button className="ex-chip" onClick={() => setShowAdvanced(s => !s)}>
+          {showAdvanced ? "Hide level and pace" : "Set level and weekly hours"}
         </button>
         {showAdvanced && (
           <div className="add-phase-row" style={{ marginBottom: 12, width: "100%" }}>
@@ -1174,17 +1125,17 @@ function AddGoalModal({ backendUp, onClose, onCreateManual, onGenerate }) {
               <option value="advanced">Advanced</option>
             </select>
             <input className="fi" type="number" min="1" max="80" value={hoursPerWeek}
-              onChange={e => setHoursPerWeek(e.target.value)} placeholder="Hours/week (optional)" />
+              onChange={e => setHoursPerWeek(e.target.value)} placeholder="Hours per week (optional)" />
           </div>
         )}
 
-        <button className="btn-ai" onClick={generate} disabled={generating || !name.trim() || !backendUp} title={!backendUp ? "AI backend not reachable" : undefined}>
+        <button className="btn-ai" onClick={generate} disabled={generating || !name.trim() || !backendUp} title={!backendUp ? "AI service not reachable" : undefined}>
           {generating ? <Loader2 size={17} className="spin" /> : <Sparkles size={17} />}
-          {generating ? "Generating roadmap…" : "Generate Roadmap with AI"}
+          {generating ? "Drafting your roadmap…" : "Generate a roadmap"}
         </button>
 
         {!backendUp ? (
-          <div className="ai-hint">AI backend isn't reachable — see backend/README.md, or create your goal manually.</div>
+          <div className="ai-hint">Can't reach the AI service right now. You can still create a blank goal.</div>
         ) : error ? (
           <div className="ai-error"><AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />{error}</div>
         ) : null}
@@ -1192,7 +1143,7 @@ function AddGoalModal({ backendUp, onClose, onCreateManual, onGenerate }) {
         <div className="modal-actions">
           <button className="btn-cancel" onClick={onClose}>Cancel</button>
           <button className="btn-start" style={{ width: "auto" }} onClick={() => name.trim() && onCreateManual(name.trim())}>
-            Create Manually
+            Create blank goal
           </button>
         </div>
       </div>

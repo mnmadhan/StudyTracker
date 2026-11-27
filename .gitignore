@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.idea/
+# Android build output & machine-specific files
+frontend/android/.gradle/
+frontend/android/local.properties
+frontend/android/build/
+frontend/android/**/build/
+frontend/android/app/release/
+frontend/android/app/src/main/assets/public/
+frontend/android/app/src/main/assets/capacitor.config.json
+frontend/android/app/src/main/assets/capacitor.plugins.json
+*.jks
+*.keystore

@@ -43,9 +43,13 @@ export async function callGeminiJSON({ system, user, temperature = 0.6 }) {
           responseMimeType: "application/json",
           temperature
         }
-      })
+      }),
+      signal: AbortSignal.timeout(Number(process.env.GEMINI_TIMEOUT_MS || 45000))
     });
   } catch (networkErr) {
+    if (networkErr?.name === "TimeoutError" || networkErr?.name === "AbortError") {
+      throw new AIError("TIMEOUT", "The AI took too long to respond. Please try again.", 504);
+    }
     throw new AIError("NETWORK", `Could not reach Gemini: ${networkErr.message}`, 502);
   }
 

@@ -93,7 +93,7 @@ export function sanitizeDailyPlan(raw) {
         .map(t => ({
           title: String(t?.title || "").trim().slice(0, 200),
           phaseTitle: String(t?.phaseTitle || "").trim().slice(0, 200),
-          estMinutes: Number.isFinite(Number(t?.estMinutes)) ? Math.max(5, Math.min(180, Math.round(Number(t.estMinutes)))) : 30,
+          estMinutes: Number.isFinite(Number(t?.estMinutes)) ? Math.max(15, Math.min(90, Math.round(Number(t.estMinutes)))) : 30,
           reason: String(t?.reason || "").trim().slice(0, 200)
         }))
         .filter(t => t.title)

@@ -1,24 +1,43 @@
 // src/api.js
-// Client for the StudyTracker AI backend. No API key here — the backend
-// holds the Gemini key server-side and this just calls plain REST endpoints.
+// Client for the StudyTracker backend (auth, cloud sync, AI). The Gemini key
+// lives only on the server.
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8787").replace(/\/$/, "");
 
-async function post(path, body) {
+let authToken = null;
+let onUnauthorized = null;
+export const setAuthToken = t => { authToken = t; };
+export const setUnauthorizedHandler = fn => { onUnauthorized = fn; };
+
+export class ApiError extends Error {
+  constructor(message, { status = 0, body = {}, network = false } = {}) {
+    super(message);
+    this.status = status;
+    this.body = body;
+    this.network = network;
+  }
+}
+
+async function request(method, path, body, { auth = true } = {}) {
   let res;
   try {
     res = await fetch(`${API_BASE}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...(auth && authToken ? { Authorization: `Bearer ${authToken}` } : {})
+      },
+      body: body === undefined ? undefined : JSON.stringify(body)
     });
   } catch {
-    throw new Error("Can't reach the AI backend. Is it running? (see backend/README)");
+    throw new ApiError("Can't reach the server. Check your connection (the free server may take ~30s to wake up).", { network: true });
   }
   let json;
   try { json = await res.json(); } catch { json = {}; }
   if (!res.ok) {
-    throw new Error(json?.message || `Request failed (${res.status})`);
+    // Only a rejected *session* should sign the user out — not a bad password at the login form.
+    if (res.status === 401 && auth && authToken && onUnauthorized) onUnauthorized();
+    throw new ApiError(json?.message || `Request failed (${res.status})`, { status: res.status, body: json });
   }
   return json;
 }
@@ -33,22 +52,26 @@ export async function checkBackendHealth() {
   }
 }
 
-/** Generate a brand-new roadmap. Returns { phases: [{title,duration,topics:[{title,resources}],projects:[string]}] } */
+/* ---- accounts ---- */
+export const register = (email, password) => request("POST", "/api/auth/register", { email, password }, { auth: false });
+export const login = (email, password) => request("POST", "/api/auth/login", { email, password }, { auth: false });
+export const fetchMe = () => request("GET", "/api/auth/me");
+export const deleteAccount = () => request("DELETE", "/api/auth/me");
+
+/* ---- cloud sync ---- */
+export const pullData = () => request("GET", "/api/sync");
+export const pushData = (data, baseVersion) => request("PUT", "/api/sync", { data, baseVersion });
+
+/* ---- AI ---- */
 export function generateRoadmap({ topic, difficulty, hoursPerWeek }) {
-  return post("/api/roadmap/generate", { topic, difficulty, hoursPerWeek }).then(r => r.phases);
+  return request("POST", "/api/roadmap/generate", { topic, difficulty, hoursPerWeek }).then(r => r.phases);
 }
-
-/** Extend an existing roadmap with more phases. */
 export function extendRoadmap({ topic, hint, existingPhaseTitles }) {
-  return post("/api/roadmap/extend", { topic, hint, existingPhaseTitles }).then(r => r.phases);
+  return request("POST", "/api/roadmap/extend", { topic, hint, existingPhaseTitles }).then(r => r.phases);
 }
-
-/** Ask the AI to assess pace and (optionally) suggest new phases. */
-export function replanRoadmap({ goalName, difficulty, targetDate, phases }) {
-  return post("/api/tracker/replan", { goalName, difficulty, targetDate, phases });
+export function replanRoadmap({ goalName, difficulty, targetDate, phases, today }) {
+  return request("POST", "/api/tracker/replan", { goalName, difficulty, targetDate, phases, today });
 }
-
-/** Ask the AI for today's suggested tasks based on current progress. */
-export function getDailyPlan({ goalName, phases }) {
-  return post("/api/tracker/daily-plan", { goalName, phases });
+export function getDailyPlan({ goalName, phases, today }) {
+  return request("POST", "/api/tracker/daily-plan", { goalName, phases, today });
 }

@@ -1,8 +1,6 @@
-/* src/index.css
-   Entry stylesheet — imported once from main.jsx. Pulls in every partial
-   from src/styles/ in the order the cascade needs: tokens first (every
-   other file depends on these custom properties), responsive last (so its
-   media-query overrides always win at the breakpoint). */
+/* Entry stylesheet. Order matters: tokens first, responsive last. */
+@import '@fontsource-variable/hanken-grotesk/index.css';
+@import '@fontsource-variable/source-serif-4/index.css';
 
 @import './styles/tokens.css';
 @import './styles/layout.css';
@@ -14,4 +12,5 @@
 @import './styles/history.css';
 @import './styles/modals.css';
 @import './styles/animations.css';
+@import './styles/auth.css';
 @import './styles/responsive.css';

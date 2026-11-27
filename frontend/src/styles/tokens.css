@@ -1,65 +1,160 @@
 /* ==========================================================================
-   Design tokens
-   Fonts, color/spacing variables, and the global reset. Every other
-   stylesheet in this folder consumes these custom properties — change a
-   value here and it cascades everywhere.
+   Tokens
+   Colour, type and shape. Everything else reads from here.
+
+   Idea: a well-kept textbook. Ink on cool paper, one indigo for actions,
+   and a highlighter yellow that is used for exactly one thing: progress.
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
-
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  /* brand */
-  --brand: #379E68;
-  --brand2: #FF9F4D;
+  /* paper & ink */
+  --paper: #F3F4F7;
+  --page: #FFFFFF;
+  --page-2: #F7F8FA;
+  --ink: #1B2340;
+  --ink-2: #5B6479;
+  --rule: #DCE0E8;
+  --rule-2: #C3C9D6;
 
-  /* status */
-  --green: #379E68;
-  --amber: #E8A33D;
-  --red: #E2604F;
-  --sky: #4C9BC9;
+  /* action & status */
+  --indigo: #2D3FA6;
+  --indigo-deep: #222F85;
+  --indigo-wash: #ECEFFB;
+  --mark: #FFE27A;        /* highlighter: progress only */
+  --mark-deep: #F2C94C;
+  --teal: #17806D;
+  --amber: #A8660A;
+  --red: #B2372D;
+  --red-wash: #FBEDEB;
 
-  /* surfaces */
-  --bg: #F6F8F1;
-  --surface: #FFFFFF;
-  --surface2: #EFF3E7;
-  --card: #FFFFFF;
+  /* names used throughout the components */
+  --bg: var(--paper);
+  --surface: var(--page);
+  --surface2: var(--page-2);
+  --card: var(--page);
+  --text: var(--ink);
+  --muted: var(--ink-2);
+  --border: var(--rule);
+  --border2: var(--rule-2);
+  --brand: var(--indigo);
+  --brand2: var(--amber);
+  --green: var(--teal);
+  --sky: var(--indigo);
 
-  /* borders */
-  --border: #E3E8D9;
-  --border2: #CFD8C0;
+  /* shape: three radii, used by role */
+  --r-block: 10px;   /* panels, phase blocks, dialogs */
+  --r-ctl: 7px;      /* buttons, inputs */
+  --r-chip: 5px;     /* small tags */
 
-  /* text */
-  --text: #25301F;
-  --muted: #75816C;
-
-  /* radius */
-  --r: 14px;
-  --rs: 10px;
-
-  /* elevation */
-  --shadow: 0 1px 2px rgba(37, 48, 31, .04), 0 4px 14px rgba(37, 48, 31, .06);
-  --shadow-hover: 0 2px 6px rgba(37, 48, 31, .06), 0 10px 24px rgba(37, 48, 31, .09);
+  --shadow-pop: 0 8px 28px rgba(27, 35, 64, .14), 0 1px 3px rgba(27, 35, 64, .08);
 
   /* type */
-  --display: 'Baloo 2', sans-serif;
-  --sans: 'IBM Plex Sans', sans-serif;
-  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+
+  /* fluid scale (1rem follows the viewport a little) */
+  --step--1: .8125rem;
+  --step-0: .9375rem;
+  --step-1: 1.0625rem;
+  --step-2: clamp(1.25rem, 1.1rem + .6vw, 1.5rem);
+  --step-3: clamp(1.6rem, 1.3rem + 1.4vw, 2.35rem);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+html {
+  font-size: clamp(15px, 14px + .28vw, 18px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
-  background: var(--bg);
-  color: var(--text);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--sans);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: var(--step-0);
+  line-height: 1.55;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-wrap: anywhere;
 }
 
-button {
-  font-family: var(--sans);
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { flex-shrink: 0; }
+
+:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+
+::selection { background: var(--mark); color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+/* Shared form controls. Sizes are in rem so they scale; on touch screens
+   inputs are 16px+ so iOS doesn't zoom the page when one is focused. */
+.fi, .add-inp, .edit-fi, .edit-inline, .big-inp, .notes-area, .auth-field input {
+  width: 100%;
+  background: var(--page);
+  border: 1px solid var(--rule-2);
+  border-radius: var(--r-ctl);
+  padding: .55rem .75rem;
+  line-height: 1.35;
+  transition: border-color .12s, box-shadow .12s;
+}
+.fi:focus, .add-inp:focus, .edit-fi:focus, .edit-inline:focus, .big-inp:focus, .notes-area:focus, .auth-field input:focus {
+  outline: none;
+  border-color: var(--indigo);
+  box-shadow: 0 0 0 3px rgba(45, 63, 166, .16);
+}
+::placeholder { color: #8A93A6; }
+input[type="date"] { min-height: 2.5rem; }
+
+/* Buttons: one solid (primary), one outlined (secondary), one text (quiet). */
+.btn-primary, .btn-add, .auth-btn, .add-goal-btn, .btn-start {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  min-height: 2.5rem; padding: .5rem 1rem;
+  border: 1px solid var(--indigo); border-radius: var(--r-ctl);
+  background: var(--indigo); color: #fff;
+  font-weight: 600; font-size: var(--step-0); white-space: nowrap;
+  transition: background .12s, border-color .12s;
+}
+.btn-primary:hover, .btn-add:hover, .auth-btn:hover:not(:disabled), .add-goal-btn:hover, .btn-start:hover { background: var(--indigo-deep); border-color: var(--indigo-deep); }
+.btn-primary:active, .btn-add:active, .add-goal-btn:active, .btn-start:active { transform: translateY(1px); }
+.btn-primary:disabled, .auth-btn:disabled { opacity: .55; cursor: default; }
+
+.btn-ai, .btn-ai-sm, .btn-ai-outline, .btn-sm, .btn-save, .btn-cancel, .edit-goal-btn, .ex-chip, .acct-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-height: 2.25rem; padding: .4rem .85rem;
+  border: 1px solid var(--rule-2); border-radius: var(--r-ctl);
+  background: var(--page); color: var(--ink);
+  font-weight: 550; font-size: var(--step--1); white-space: nowrap;
+  transition: background .12s, border-color .12s, color .12s;
+}
+.btn-ai:hover, .btn-ai-sm:hover, .btn-ai-outline:hover, .btn-sm:hover, .btn-save:hover, .btn-cancel:hover, .edit-goal-btn:hover, .ex-chip:hover, .acct-btn:hover {
+  border-color: var(--indigo); color: var(--indigo); background: var(--indigo-wash);
+}
+.btn-ai:disabled, .btn-ai-sm:disabled, .btn-ai-outline:disabled { opacity: .5; cursor: default; background: var(--page); color: var(--ink-2); border-color: var(--rule-2); }
+
+.icon-btn, .item-btn, .exp-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 2rem; min-height: 2rem; border: 0; border-radius: var(--r-ctl);
+  background: transparent; color: var(--ink-2);
+  transition: background .12s, color .12s;
+}
+.icon-btn:hover, .item-btn:hover, .exp-btn:hover { background: var(--indigo-wash); color: var(--ink); }
+.item-btn.del:hover { background: var(--red-wash); color: var(--red); }
+
+@media (pointer: coarse) {
+  .icon-btn, .item-btn, .exp-btn { min-width: 2.75rem; min-height: 2.75rem; }
+  .btn-ai, .btn-ai-sm, .btn-ai-outline, .btn-sm, .btn-save, .btn-cancel, .edit-goal-btn, .ex-chip { min-height: 2.75rem; }
+}
+@media (max-width: 860px) {
+  .fi, .add-inp, .edit-fi, .edit-inline, .big-inp, .notes-area, .auth-field input, select { font-size: 16px; }
 }

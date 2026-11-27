@@ -1,13 +1,12 @@
 {
-  "appId": "com.example.app",
+  "appId": "com.studytracker.app",
   "appName": "studytracker",
   "webDir": "dist",
-  "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https"
   },
   "android": {
-    "allowMixedContent": true,
+    "allowMixedContent": false,
     "backgroundColor": "#ffffff"
   },
   "plugins": {

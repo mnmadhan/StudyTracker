@@ -1,63 +1,57 @@
 /* ==========================================================================
-   Responsive
-   Mobile layout (<=680px): the sidebar collapses from a left column into a
-   horizontal top strip (scrollable goal chips + compact nav icons) so goal
-   switching still works on a phone, and non-essential chrome (progress bar,
-   connection status) is hidden to save space.
+   Responsive. The rail becomes a goal strip on top and a tab bar at the
+   bottom below 860px. Everything inside the content column is fluid, so
+   these rules only rearrange the shell.
    ========================================================================== */
 
-@media (max-width: 680px) {
+@media (max-width: 860px) {
   .app { flex-direction: column; }
-
   .sidebar {
-    width: 100%;
-    min-height: auto;
-    flex-direction: row;
-    align-items: center;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-    overflow-x: auto;
-    padding: 8px 10px;
-    gap: 0;
+    position: sticky; top: 0; z-index: 30;
+    width: 100%; height: auto; flex-direction: row; align-items: center;
+    padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+    border-right: 0; border-bottom: 1px solid var(--rule);
   }
-  .sb-brand {
-    padding: 0 10px 0 0;
-    border-bottom: none;
-    border-right: 1px solid var(--border);
-    flex-shrink: 0;
-  }
-  .sb-brand h1, .sb-brand p { display: none; }
-  .sb-goals-list {
-    padding: 0 10px;
-    border-bottom: none;
-    max-height: none;
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
-  .sb-goal-item { margin-bottom: 0; flex-shrink: 0; }
-  .sb-goal-name { max-width: 90px; }
+  .sb-brand { padding: .6rem .5rem .6rem 1rem; flex-shrink: 0; }
+  .sb-brand-text { display: none; }
+  .sb-goals-list { display: flex; align-items: center; gap: .35rem; padding: .5rem .75rem .5rem .25rem; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .sb-goals-list::-webkit-scrollbar { display: none; }
+  .sb-goals-title { display: none; }
+  .sb-goal-item { width: auto; flex-shrink: 0; margin: 0; padding: .45rem .8rem; border: 1px solid var(--rule); border-radius: 99px; }
+  .sb-goal-item.active { border-color: var(--indigo); }
+  .sb-goal-name { max-width: 11rem; }
+  .sb-goal-progress { display: none; }
+  .sb-add { border-style: dashed; }
+  .sb-prog, .backend-status { display: none; }
+
   .sb-nav {
-    flex-direction: row;
-    padding: 0 0 0 10px;
-    border-left: 1px solid var(--border);
-    flex: none;
-    gap: 2px;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    flex-direction: row; gap: 0; padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+    background: var(--page); border-top: 1px solid var(--rule);
   }
-  .nav-btn span { display: none; }
-  .sb-prog { display: none; }
-  .backend-status { display: none; }
+  .nav-btn { flex: 1; flex-direction: column; justify-content: center; gap: .15rem; padding: .55rem .5rem .5rem; border-radius: 0; font-size: .75rem; text-align: center; }
+  .nav-btn.active { background: none; box-shadow: inset 0 2px 0 var(--indigo); }
 
-  .content { padding: 14px; }
-  .topbar { padding: 14px 14px 0; }
-  .topbar-title { font-size: 21px; }
+  .topbar { padding-top: 1.25rem; }
+  .content { padding-bottom: calc(5.5rem + var(--safe-bottom)); }
+}
 
-  .stat-line { flex-wrap: wrap; padding: 12px 14px; }
-  .stat-unit { flex: 1 1 40%; border-left: none; padding: 6px 0; }
+@media (max-width: 560px) {
+  .topbar { flex-wrap: wrap; }
+  .add-goal-btn { padding: .45rem .75rem; }
+  .banner { flex-direction: column; gap: .15rem; }
+  .ai-panel-controls { width: 100%; }
+  .ai-panel-controls .fi { flex: 1; }
+  .add-phase-row .btn-add { width: 100%; }
+  .phase-head { gap: .5rem; padding-left: .75rem; }
+  .ph-prog { min-width: 3.25rem; }
+  .stat-line { gap: .25rem 1.25rem; }
+}
 
-  .goal-header { padding: 14px 16px; }
-  .ai-panel-head { flex-direction: column; align-items: flex-start; gap: 8px; }
-  .modal { padding: 20px; width: 94%; }
+@media (min-width: 1800px) {
+  html { font-size: 19px; }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .sidebar { position: static; }
 }

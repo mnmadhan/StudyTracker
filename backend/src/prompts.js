@@ -48,7 +48,7 @@ What to cover next: "${hint || topic}"`;
   return { system, user };
 }
 
-export function buildReplanPrompt({ goalName, difficulty, targetDate, phases }) {
+export function buildReplanPrompt({ goalName, difficulty, targetDate, phases, today }) {
   const system = `You are an expert, encouraging-but-honest study coach analyzing a learner's actual progress against their roadmap.
 Respond with ONLY valid JSON matching exactly this shape:
 {"paceStatus":"ahead|on_track|behind|stalled","summary":"string, 2-3 sentences","recommendations":["short actionable string","..."],"newPhases":[{"title":"string","duration":"string","topics":[{"title":"string","resources":[{"title":"string","url":"https://..."}]}],"projects":["string"],"starterTasks":[{"title":"string","dayOffset":number}]}]}
@@ -61,7 +61,7 @@ Rules:
 
   const user = `Learning goal: "${goalName}"
 Difficulty: ${difficulty || "not specified"}
-Today's date: ${new Date().toISOString().slice(0, 10)}
+Today's date: ${today || new Date().toISOString().slice(0, 10)}
 Target completion date: ${targetDate || "not specified"}
 Phase-level progress:
 ${JSON.stringify(phases, null, 2)}`;
@@ -69,7 +69,7 @@ ${JSON.stringify(phases, null, 2)}`;
   return { system, user };
 }
 
-export function buildDailyPlanPrompt({ goalName, phases }) {
+export function buildDailyPlanPrompt({ goalName, phases, today }) {
   const system = `You are an AI study coach. Given a learner's roadmap with per-item completion state, suggest a focused, realistic study plan for TODAY only.
 Respond with ONLY valid JSON matching exactly this shape:
 {"message":"short single-sentence context or motivation","suggestedTasks":[{"title":"string","phaseTitle":"string","estMinutes":number,"reason":"short string"}]}
@@ -81,7 +81,7 @@ Rules:
 - Do not include any text outside the JSON object.`;
 
   const user = `Learning goal: "${goalName}"
-Today's date: ${new Date().toISOString().slice(0, 10)}
+Today's date: ${today || new Date().toISOString().slice(0, 10)}
 Phases with topic/project completion state:
 ${JSON.stringify(phases, null, 2)}`;
 

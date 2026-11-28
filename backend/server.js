@@ -22,15 +22,15 @@ export function createApp() {
   // The Capacitor Android/iOS app calls from these origins, so they are always
   // allowed in addition to whatever you list in ALLOWED_ORIGINS.
   const appOrigins = ["https://localhost", "http://localhost", "capacitor://localhost"];
-  const allowedOrigins = [
+  const allowedOrigins = new Set([
     ...(process.env.ALLOWED_ORIGINS || "http://localhost:5173").split(",").map(o => o.trim()).filter(Boolean),
     ...appOrigins
-  ];
+  ]);
 
   app.use(cors({
     origin(origin, callback) {
       // No Origin header = curl / server-to-server. Auth (JWT) is what protects the API.
-      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      if (!origin || allowedOrigins.has(origin)) return callback(null, true);
       callback(new Error("Not allowed by CORS"));
     }
   }));
@@ -43,8 +43,8 @@ export function createApp() {
   });
 
   // Login/register: strict, to slow down password guessing.
-  app.use("/api/auth/login", rateLimit({ windowMs: 15 * 60_000, max: 20, message: "Too many sign-in attempts. Try again in a few minutes." }));
-  app.use("/api/auth/register", rateLimit({ windowMs: 60 * 60_000, max: 10, message: "Too many sign-ups from this network. Try again later." }));
+  app.use("/api/auth/login", rateLimit({ windowMs: 15 * 60_000, max: Number(process.env.LOGIN_LIMIT || 20), message: "Too many sign-in attempts. Try again in a few minutes." }));
+  app.use("/api/auth/register", rateLimit({ windowMs: 60 * 60_000, max: Number(process.env.REGISTER_LIMIT || 10), message: "Too many sign-ups from this network. Try again later." }));
   app.use("/api/auth", authRoutes);
 
   app.use("/api/sync", syncRoutes);

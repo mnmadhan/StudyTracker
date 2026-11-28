@@ -64,13 +64,18 @@ function sanitizeTopics(rawTopics) {
       }
       return null;
     })
-    .filter(t => t && t.title);
+    .filter(t => t?.title);
+}
+
+function projectTitle(p) {
+  if (typeof p === "string") return p.trim().slice(0, 200);
+  return p?.title ? String(p.title).trim().slice(0, 200) : "";
 }
 
 function sanitizeProjects(rawProjects) {
   if (!Array.isArray(rawProjects)) return [];
   return rawProjects
-    .map(p => (typeof p === "string" ? p.trim().slice(0, 200) : (p?.title ? String(p.title).trim().slice(0, 200) : "")))
+    .map(projectTitle)
     .filter(Boolean)
     .slice(0, 3);
 }

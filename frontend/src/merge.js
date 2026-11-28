@@ -5,15 +5,17 @@
 // the one trade-off is that an item deleted on the other device can reappear
 // if this device still had it.
 
-function mergeById(local = [], remote = [], mergeItem) {
-  const remoteById = new Map(remote.map(r => [r.id, r]));
+function mergeById(local, remote, mergeItem) {
+  const localItems = local ?? [];
+  const remoteItems = remote ?? [];
+  const remoteById = new Map(remoteItems.map(r => [r.id, r]));
   const seen = new Set();
-  const out = local.map(l => {
+  const out = localItems.map(l => {
     seen.add(l.id);
     const r = remoteById.get(l.id);
     return r && mergeItem ? mergeItem(l, r) : l;
   });
-  for (const r of remote) if (!seen.has(r.id)) out.push(r);
+  for (const r of remoteItems) if (!seen.has(r.id)) out.push(r);
   return out;
 }
 

@@ -1,9 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import {
   BookOpen, Target, CheckCircle, Plus, Trash2, Edit2, Save, X,
-  ChevronDown, ChevronUp, ChevronRight, MoreVertical, Clock, AlarmClock,
-  Circle, Layers, BarChart2, History, ListTodo, Github,
-  ArrowRight, Zap, GripVertical,
+  ChevronDown, ChevronUp, ChevronRight, MoreVertical, AlarmClock,
+  Circle, BarChart2, History, Github,
   Sparkles, Loader2, AlertCircle, TrendingUp, RefreshCw,
   CalendarCheck, ExternalLink
 } from "lucide-react";
@@ -11,6 +10,22 @@ import { generateRoadmap, extendRoadmap, replanRoadmap, getDailyPlan, checkBacke
 import { todayStr, offsetToDate, prettyDate } from "./dates";
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+// Focus an input when it appears (used instead of the autoFocus attribute).
+const focusOnMount = el => { el?.focus(); };
+
+function phaseDates(phase) {
+  if (!phase.startDate) return "";
+  const start = prettyDate(phase.startDate);
+  return phase.endDate ? start + " to " + prettyDate(phase.endDate) : start;
+}
+
+// "Can't reach the AI" hint, or the last AI error, or nothing.
+function AiMessage({ backendUp, error, downText }) {
+  if (!backendUp) return <div className="ai-hint">{downText}</div>;
+  if (!error) return null;
+  return <div className="ai-error"><AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />{error}</div>;
+}
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -101,7 +116,7 @@ function TopicRow({ phaseId, topic, fns }) {
         {edit ? (
           <>
             <input className="edit-inline" value={t} onChange={e => setT(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && commit()} autoFocus />
+              onKeyDown={e => e.key === "Enter" && commit()} ref={focusOnMount} />
             <button className="item-btn" onClick={commit}><Save size={13} /></button>
             <button className="item-btn" onClick={() => setEdit(false)}><X size={13} /></button>
           </>
@@ -124,8 +139,8 @@ function TopicRow({ phaseId, topic, fns }) {
             onChange={e => fns.updateTopic(phaseId, topic.id, { notes: e.target.value })} />
           {topic.resources && topic.resources.length > 0 && (
             <div className="topic-resources">
-              {topic.resources.map((r, i) => (
-                <a key={i} href={r.url} target="_blank" rel="noopener noreferrer" className="resource-chip">
+              {topic.resources.map(r => (
+                <a key={r.url} href={r.url} target="_blank" rel="noopener noreferrer" className="resource-chip">
                   <ExternalLink size={11} /> {r.title}
                 </a>
               ))}
@@ -241,21 +256,24 @@ function PhaseCard({ phase, index, fns }) {
               {open ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
             </button>
             <div className="ph-index" aria-label={`Phase ${index + 1}`}>{index + 1}</div>
-            <div style={{ flex: 1, minWidth: 0 }} onClick={() => setOpen(o => !o)}>
-              <div className="ph-title">{phase.title}</div>
+            <button type="button" className="ph-main" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+              <span className="ph-title">{phase.title}</span>
               {(phase.duration || phase.startDate) && (
-                <div className="ph-dur">
-                  {[phase.duration, phase.startDate && `${prettyDate(phase.startDate)}${phase.endDate ? ` to ${prettyDate(phase.endDate)}` : ""}`].filter(Boolean).join(", ")}
-                </div>
+                <span className="ph-dur">{[phase.duration, phaseDates(phase)].filter(Boolean).join(", ")}</span>
               )}
-            </div>
+            </button>
             <div className="ph-prog"><span>{done}/{total}</span><div className="ph-bar"><i style={{ width: `${pct}%` }} /></div></div>
             <div className="menu-wrap" ref={menuRef}>
               <button className="icon-btn" onClick={() => setMenu(m => !m)} aria-label="Phase options"><MoreVertical size={16} /></button>
               {menu && (
                 <div className="dropdown">
                   <button onClick={() => { setEditMode(true); setMenu(false); }}><Edit2 size={14} /> Edit phase</button>
-                  <button className="del" onClick={() => { if (confirm("Delete this phase?")) fns.deletePhase(phase.id); setMenu(false); }}>
+                  <button className="del" onClick={() => {
+                    setMenu(false);
+                    if (confirm("Delete this phase?")) {
+                      fns.deletePhase(phase.id);
+                    }
+                  }}>
                     <Trash2 size={13} /> Delete
                   </button>
                 </div>
@@ -352,7 +370,7 @@ function GoalScreen({ onSet, onGenerate, backendUp }) {
       <div className="gs-sub">Name a subject and the AI drafts a roadmap you can edit, or start from a blank goal.</div>
       <input className="big-inp" value={val} onChange={e => setVal(e.target.value)}
         placeholder="e.g., Java Full Stack Development"
-        onKeyDown={e => e.key === "Enter" && !generating && (backendUp ? generate() : submit())} autoFocus />
+        onKeyDown={e => e.key === "Enter" && !generating && (backendUp ? generate() : submit())} ref={focusOnMount} />
 
       <button className="ex-chip custom" onClick={() => setShowAdvanced(s => !s)}>
         {showAdvanced ? "Hide level and pace" : "Set level and weekly hours"}
@@ -374,11 +392,7 @@ function GoalScreen({ onSet, onGenerate, backendUp }) {
         {generating ? "Drafting your roadmap…" : "Generate a roadmap"}
       </button>
 
-      {!backendUp ? (
-        <div className="ai-hint">Can't reach the AI service right now. You can still start a blank goal.</div>
-      ) : error ? (
-        <div className="ai-error"><AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />{error}</div>
-      ) : null}
+      <AiMessage backendUp={backendUp} error={error} downText="Can't reach the AI service right now. You can still start a blank goal." />
 
       <div className="or-divider">or</div>
 
@@ -503,7 +517,7 @@ function Dashboard({ goal, fns, onEditGoal, onDeleteGoal, backendUp, onGenerateP
         <div className="goal-info">
           {editGoal ? (
             <>
-              <input className="fi" value={goalDraft} onChange={e => setGoalDraft(e.target.value)} style={{ minWidth: 200 }} autoFocus />
+              <input className="fi" value={goalDraft} onChange={e => setGoalDraft(e.target.value)} style={{ minWidth: 200 }} ref={focusOnMount} />
               <button className="btn-sm" onClick={() => { onEditGoal(goal.id, goalDraft.trim()); setEditGoal(false); }}><Save size={14} /></button>
               <button className="item-btn" onClick={() => setEditGoal(false)}><X size={14} /></button>
             </>
@@ -540,7 +554,7 @@ function Dashboard({ goal, fns, onEditGoal, onDeleteGoal, backendUp, onGenerateP
           <span className="ai-panel-title"><TrendingUp size={16} /> Pace check</span>
           <div className="ai-panel-controls">
             {replan && <span className="pace-pill" style={{ background: PACE_LABEL[replan.paceStatus]?.color }}>{PACE_LABEL[replan.paceStatus]?.text}</span>}
-            <label className="inline-lbl">Finish by
+            <label className="inline-lbl"><span>Finish by</span>
               <input className="fi" type="date" value={targetDate} onChange={e => setTargetDate(e.target.value)} />
             </label>
             <button className="btn-ai-outline" onClick={runReplan} disabled={replanLoading || !backendUp} title={!backendUp ? "AI service not reachable" : undefined}>
@@ -555,8 +569,8 @@ function Dashboard({ goal, fns, onEditGoal, onDeleteGoal, backendUp, onGenerateP
             {replan.summary && <div className="ai-panel-summary">{replan.summary}</div>}
             {replan.recommendations?.length > 0 && (
               <div className="ai-rec-list">
-                {replan.recommendations.map((r, i) => (
-                  <div key={i} className="ai-rec-item"><ChevronRight size={12} /> {r}</div>
+                {replan.recommendations.map(r => (
+                  <div key={r} className="ai-rec-item"><ChevronRight size={12} /> {r}</div>
                 ))}
               </div>
             )}
@@ -586,7 +600,7 @@ function Dashboard({ goal, fns, onEditGoal, onDeleteGoal, backendUp, onGenerateP
             {dailyPlan.message && <div className="ai-panel-summary">{dailyPlan.message}</div>}
             {dailyPlan.suggestedTasks?.length === 0 && !dailyPlan.message && <div className="ai-panel-summary">Nothing left to suggest — you're all caught up.</div>}
             {dailyPlan.suggestedTasks?.map((t, i) => (
-              <div className="daily-task-row" key={i}>
+              <div className="daily-task-row" key={t.title}>
                 <div className="daily-task-main">
                   <div className="daily-task-title">{t.title}</div>
                   <div className="daily-task-meta">{t.phaseTitle}{t.reason ? ` · ${t.reason}` : ""}</div>
@@ -649,11 +663,7 @@ function Dashboard({ goal, fns, onEditGoal, onDeleteGoal, backendUp, onGenerateP
                 {aiGenerating ? "Drafting…" : "Draft phases"}
               </button>
             </div>
-            {!backendUp ? (
-              <div className="ai-hint">Can't reach the AI service right now.</div>
-            ) : aiError ? (
-              <div className="ai-error"><AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />{aiError}</div>
-            ) : null}
+            <AiMessage backendUp={backendUp} error={aiError} downText="Can't reach the AI service right now." />
           </div>
         )}
         <div className="add-phase-row">
@@ -723,7 +733,7 @@ export default function App({ data, update, accountMenu }) {
   useEffect(() => {
     let cancelled = false;
     const check = () => checkBackendHealth().then(h => { if (!cancelled) setBackendUp(!!h.ok); });
-    check();
+    void check();
     const interval = setInterval(check, 30000);
     return () => { cancelled = true; clearInterval(interval); };
   }, []);
@@ -989,7 +999,8 @@ export default function App({ data, update, accountMenu }) {
               });
               const goalPct = goalTotal === 0 ? 0 : Math.round((goalDone / goalTotal) * 100);
               return (
-                <div
+                <button
+                  type="button"
                   key={goal.id}
                   className={`sb-goal-item ${selectedGoal?.id === goal.id ? "active" : ""}`}
                   onClick={() => setSelectedGoalId(goal.id)}
@@ -997,15 +1008,15 @@ export default function App({ data, update, accountMenu }) {
                   onDragStart={(e) => { e.dataTransfer.setData("text/plain", idx); }}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(e) => {
-                    const fromIdx = parseInt(e.dataTransfer.getData("text/plain"));
-                    if (!isNaN(fromIdx) && fromIdx !== idx) {
+                    const fromIdx = Number.parseInt(e.dataTransfer.getData("text/plain"), 10);
+                    if (!Number.isNaN(fromIdx) && fromIdx !== idx) {
                       reorderGoals(fromIdx, idx);
                     }
                   }}
                 >
-                  <div className="sb-goal-name">{goal.name}</div>
-                  <div className="sb-goal-progress">{goalPct}%</div>
-                </div>
+                  <span className="sb-goal-name">{goal.name}</span>
+                  <span className="sb-goal-progress">{goalPct}%</span>
+                </button>
               );
             })}
             <button className="sb-goal-item sb-add" onClick={() => setShowAddGoalModal(true)}>
@@ -1094,6 +1105,12 @@ function AddGoalModal({ backendUp, onClose, onCreateManual, onGenerate }) {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    const onKey = e => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   const generate = async () => {
     if (!name.trim() || generating) return;
     setError("");
@@ -1107,11 +1124,11 @@ function AddGoalModal({ backendUp, onClose, onCreateManual, onGenerate }) {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={e => e.stopPropagation()}>
+    <div className="modal-overlay" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="New goal">
         <h3>New goal</h3>
         <input className="big-inp" value={name} onChange={e => setName(e.target.value)}
-          placeholder="e.g. Java full stack, GATE preparation" autoFocus
+          placeholder="e.g. Java full stack, GATE preparation" ref={focusOnMount}
           onKeyDown={e => e.key === "Enter" && !generating && name.trim() && onCreateManual(name.trim())} />
 
         <button className="ex-chip" onClick={() => setShowAdvanced(s => !s)}>
@@ -1134,11 +1151,7 @@ function AddGoalModal({ backendUp, onClose, onCreateManual, onGenerate }) {
           {generating ? "Drafting your roadmap…" : "Generate a roadmap"}
         </button>
 
-        {!backendUp ? (
-          <div className="ai-hint">Can't reach the AI service right now. You can still create a blank goal.</div>
-        ) : error ? (
-          <div className="ai-error"><AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />{error}</div>
-        ) : null}
+        <AiMessage backendUp={backendUp} error={error} downText="Can't reach the AI service right now. You can still create a blank goal." />
 
         <div className="modal-actions">
           <button className="btn-cancel" onClick={onClose}>Cancel</button>

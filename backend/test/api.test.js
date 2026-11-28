@@ -1,5 +1,10 @@
 // Integration test against a real Postgres. Run: DATABASE_URL=postgres://... npm test
 import test from "node:test";
+
+// The tests create many accounts from one IP; lift the sign-up limits for them.
+process.env.REGISTER_LIMIT = "1000";
+process.env.LOGIN_LIMIT = "1000";
+
 import assert from "node:assert/strict";
 import { createApp } from "../server.js";
 import { initDb, getPool } from "../src/db.js";
@@ -25,6 +30,9 @@ const doc = (name) => ({ goals: [{ id: "g1", name, phases: [] }] });
 test("auth + two-device sync + conflict", async () => {
   const email = `a${Date.now()}@test.local`;
   assert.equal((await j("/api/auth/register", { method: "POST", body: { email, password: "short" } })).status, 400);
+  for (const bad of ["no-at.com", "a@b", "a@@b.com", "a b@c.com", "@x.com", "a@x."]) {
+    assert.equal((await j("/api/auth/register", { method: "POST", body: { email: bad, password: "hunter2hunter2" } })).status, 400, bad);
+  }
   const reg = await j("/api/auth/register", { method: "POST", body: { email, password: "hunter2hunter2" } });
   assert.equal(reg.status, 201);
   assert.equal((await j("/api/auth/register", { method: "POST", body: { email: email.toUpperCase(), password: "hunter2hunter2" } })).status, 409);

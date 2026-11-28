@@ -21,9 +21,10 @@ ${VARIABILITY_RULES}
 - Each phase needs 2 to 4 "starterTasks" — concrete, specific first actions a learner could do on day one of that phase (not vague restatements of the topic list, actual next actions, e.g. "Install JDK 21 and verify with java -version" rather than "Learn Java setup"). Each has a "dayOffset" (1-based day number counting from the start of that phase, e.g. 1, 2, 3) reflecting a realistic spread across the phase's early days, not all bunched on day 1.
 - Do not include any text outside the JSON object.`;
 
+  const studyTime = hoursPerWeek ? hoursPerWeek + " hours/week" : "not specified, assume a moderate ~8-10 hours/week";
   const user = `Create a learning roadmap for: "${topic}"
 Difficulty level: ${difficulty || "beginner"}
-Available study time: ${hoursPerWeek ? `${hoursPerWeek} hours/week` : "not specified, assume a moderate ~8-10 hours/week"}`;
+Available study time: ${studyTime}`;
 
   return { system, user };
 }

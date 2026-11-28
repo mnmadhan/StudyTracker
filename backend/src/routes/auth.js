@@ -6,7 +6,16 @@ import { getPool } from "../db.js";
 import { signToken, requireAuth } from "../auth.js";
 
 const router = Router();
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Plain string checks instead of a regex: no backtracking, so no ReDoS risk.
+function isValidEmail(email) {
+  if (email.length > 254 || /\s/.test(email)) return false;
+  const at = email.indexOf("@");
+  if (at < 1 || at !== email.lastIndexOf("@")) return false;
+  const domain = email.slice(at + 1);
+  const dot = domain.lastIndexOf(".");
+  return dot > 0 && dot < domain.length - 1;
+}
 // A real hash of a random string, used to equalize timing for unknown emails.
 const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(8).toString("hex"), 10);
 
@@ -20,7 +29,7 @@ function readCreds(body) {
 router.post("/register", async (req, res, next) => {
   try {
     const { email, password } = readCreds(req.body);
-    if (!EMAIL_RE.test(email) || email.length > 254) {
+    if (!isValidEmail(email)) {
       return res.status(400).json({ error: "BAD_REQUEST", message: "Enter a valid email address." });
     }
     if (password.length < 8 || password.length > 72) {

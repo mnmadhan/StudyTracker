@@ -2,6 +2,8 @@ import { useState } from "react";
 import { BookOpen } from "lucide-react";
 import { login, register } from "./api";
 
+const focusOnMount = el => { el?.focus(); };
+
 export default function AuthScreen({ onAuthed }) {
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
@@ -10,6 +12,7 @@ export default function AuthScreen({ onAuthed }) {
   const [error, setError] = useState("");
 
   const isRegister = mode === "register";
+  const submitLabel = isRegister ? "Create account" : "Sign in";
 
   const submit = async e => {
     e.preventDefault();
@@ -38,7 +41,7 @@ export default function AuthScreen({ onAuthed }) {
         {error && <div className="auth-err" role="alert">{error}</div>}
         <label className="auth-field">
           <span>Email</span>
-          <input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} autoFocus />
+          <input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} ref={focusOnMount} />
         </label>
         <label className="auth-field">
           <span>Password{isRegister ? " (min 8 characters)" : ""}</span>
@@ -46,7 +49,7 @@ export default function AuthScreen({ onAuthed }) {
             value={password} onChange={e => setPassword(e.target.value)} />
         </label>
         <button className="auth-btn" type="submit" disabled={busy}>
-          {busy ? "Please wait…" : isRegister ? "Create account" : "Sign in"}
+          {busy ? "Please wait…" : submitLabel}
         </button>
         {busy && <div className="auth-note">The free server can take up to 30 seconds to wake up.</div>}
         <div className="auth-toggle">
